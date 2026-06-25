@@ -1,0 +1,14 @@
+{
+  "name": "每日工作清單",
+  "short_name": "工作清單",
+  "description": "每日工作清單工具",
+  "start_url": "/daily-app/",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#534AB7",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
