@@ -1,0 +1,471 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日工作清單</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="工作清單">
+<meta name="theme-color" content="#534AB7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;background:#f5f5f5;min-height:100vh;padding:24px;}
+  .container{max-width:860px;margin:0 auto;}
+  h1{font-size:20px;font-weight:600;color:#1a1a1a;margin-bottom:4px;}
+  .subtitle{font-size:13px;color:#888;margin-bottom:24px;}
+  .card{background:#fff;border-radius:12px;border:1px solid #e5e5e5;padding:20px;margin-bottom:16px;}
+  h3{font-size:11px;font-weight:600;color:#888;letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;}
+  .mode-row{display:flex;gap:8px;margin-bottom:4px;}
+  .mode-btn{flex:1;padding:10px 8px;border-radius:8px;border:1.5px solid #e0e0e0;background:#fff;cursor:pointer;font-size:13px;font-weight:500;color:#888;transition:all .15s;text-align:center;line-height:1.5;font-family:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  .mode-btn:active{opacity:.7;}
+  .mode-btn:hover{background:#f9f9f9;}
+  .mode-btn.active-a{border-color:#534AB7;background:#EEEDFE;color:#3C3489;}
+  .mode-btn.active-b{border-color:#0F6E56;background:#E1F5EE;color:#085041;}
+  .mode-btn.active-c{border-color:#854F0B;background:#FAEEDA;color:#633806;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{font-size:13px;padding:8px 14px;border-radius:20px;border:1px solid #e0e0e0;background:#fff;cursor:pointer;color:#333;transition:all .15s;user-select:none;font-family:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;}
+  .chip:hover{background:#f5f5f5;}
+  .chip:active{opacity:.7;}
+  .chip.sel-a{border-color:#534AB7;background:#EEEDFE;color:#3C3489;font-weight:500;}
+  .chip.sel-b{border-color:#0F6E56;background:#E1F5EE;color:#085041;font-weight:500;}
+  .chip.sel-c{border-color:#854F0B;background:#FAEEDA;color:#633806;font-weight:500;}
+  .api-row{display:flex;gap:8px;align-items:center;}
+  .api-input{flex:1;padding:8px 12px;border:1px solid #e0e0e0;border-radius:8px;font-size:13px;font-family:inherit;outline:none;}
+  .api-input:focus{border-color:#534AB7;}
+  .api-save{padding:8px 14px;border-radius:8px;border:1px solid #e0e0e0;background:#fff;cursor:pointer;font-size:13px;font-family:inherit;color:#555;white-space:nowrap;}
+  .api-save:hover{background:#f5f5f5;}
+  .api-note{font-size:11px;color:#aaa;margin-top:6px;}
+  .send-bar{display:flex;gap:10px;align-items:center;margin-top:4px;}
+  .preview-box{flex:1;font-size:13px;font-family:'SF Mono','Consolas',monospace;background:#f9f9f9;border:1px solid #e5e5e5;border-radius:8px;padding:9px 13px;color:#aaa;min-height:38px;line-height:1.5;}
+  .preview-box.ready{color:#1a1a1a;}
+  .send-btn{padding:9px 22px;border-radius:8px;border:none;background:#d0d0d0;cursor:not-allowed;font-size:14px;font-weight:600;color:#fff;white-space:nowrap;font-family:inherit;transition:all .15s;}
+  .send-btn.go{background:#534AB7;cursor:pointer;}
+  .send-btn.go:hover{background:#3C3489;}
+  .send-btn.go-b{background:#0F6E56;cursor:pointer;}
+  .send-btn.go-c{background:#854F0B;cursor:pointer;}
+  .result-card{display:none;background:#fff;border-radius:12px;border:1px solid #e5e5e5;padding:24px;margin-top:16px;}
+  .result-card.show{display:block;}
+  .result-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .result-title{font-size:15px;font-weight:600;color:#1a1a1a;}
+  .copy-btn{padding:6px 14px;border-radius:6px;border:1px solid #e0e0e0;background:#fff;cursor:pointer;font-size:12px;color:#555;font-family:inherit;}
+  .copy-btn:hover{background:#f5f5f5;}
+  .result-body{font-size:14px;line-height:1.8;color:#333;}
+  .result-body h1{font-size:18px;font-weight:600;margin:1em 0 .4em;}
+  .result-body h2{font-size:15px;font-weight:600;margin:1em 0 .4em;}
+  .result-body h3{font-size:13px;font-weight:600;color:#666;margin:.8em 0 .3em;}
+  .result-body table{border-collapse:collapse;width:100%;margin:.6em 0;font-size:13px;}
+  .result-body th,.result-body td{border:1px solid #e5e5e5;padding:6px 10px;text-align:left;}
+  .result-body th{background:#f9f9f9;font-weight:600;}
+  .result-body code{background:#f5f5f5;padding:1px 5px;border-radius:4px;font-size:12px;}
+  .result-body hr{border:none;border-top:1px solid #f0f0f0;margin:1em 0;}
+  .result-body strong{font-weight:600;}
+  .loading{display:none;text-align:center;padding:32px;color:#888;font-size:14px;}
+  .loading.show{display:block;}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid #e0e0e0;border-top-color:#534AB7;border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .fetch-status{font-size:12px;color:#888;margin-top:8px;min-height:18px;}
+  .fetch-status.ok{color:#0F6E56;}
+  .fetch-status.err{color:#c00;}
+  .error-box{display:none;background:#fff5f5;border:1px solid #fcc;border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;color:#c00;}
+  .error-box.show{display:block;}
+  .divider{height:1px;background:#f0f0f0;margin:14px 0;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 每日工作清單</h1>
+  <p class="subtitle">選好項目後按送出</p>
+
+  <div class="card">
+    <h3>Claude API Key</h3>
+    <div class="api-row">
+      <input class="api-input" type="password" id="apiKey" placeholder="sk-ant-api03-..." />
+      <button class="api-save" onclick="saveKey()">儲存</button>
+    </div>
+    <p class="api-note">Key 只存在本機瀏覽器，不會上傳。取得：console.anthropic.com</p>
+  </div>
+
+  <div class="card">
+    <h3>模式</h3>
+    <div class="mode-row">
+      <button class="mode-btn active-a" id="mA" onclick="setMode('A')">A｜深度分析<br><small style="font-weight:400">選個股，七大模組</small></button>
+      <button class="mode-btn" id="mB" onclick="setMode('B')">B｜瀏覽分類<br><small style="font-weight:400">列出分類持股</small></button>
+      <button class="mode-btn" id="mC" onclick="setMode('C')">C｜批次掃描<br><small style="font-weight:400">找今日強勢股</small></button>
+    </div>
+  </div>
+
+  <div class="card" id="panelA">
+    <h3>選分類</h3>
+    <div class="chips" id="catChips" style="margin-bottom:14px;">
+      <button class="chip sel-a" onclick="selectCat(this,'etf')">ETF</button>
+      <button class="chip" onclick="selectCat(this,'elec')">傳產電機</button>
+      <button class="chip" onclick="selectCat(this,'tech')">科技半導體</button>
+      <button class="chip" onclick="selectCat(this,'ship')">航運</button>
+      <button class="chip" onclick="selectCat(this,'fin')">金融</button>
+      <button class="chip" onclick="selectCat(this,'ic')">IC設計</button>
+      <button class="chip" onclick="selectCat(this,'other')">其他科技</button>
+    </div>
+    <div class="divider"></div>
+    <h3 style="margin-top:4px;">選個股（可多選）</h3>
+    <div class="chips" id="stockChips"></div>
+  </div>
+
+  <div class="card" id="panelB" style="display:none;">
+    <h3>選分類</h3>
+    <div class="chips">
+      <button class="chip" onclick="pickB(this,'ETF')">ETF</button>
+      <button class="chip" onclick="pickB(this,'傳產電機')">傳產電機</button>
+      <button class="chip" onclick="pickB(this,'科技半導體')">科技半導體</button>
+      <button class="chip" onclick="pickB(this,'航運')">航運</button>
+      <button class="chip" onclick="pickB(this,'金融')">金融</button>
+      <button class="chip" onclick="pickB(this,'IC設計')">IC設計</button>
+      <button class="chip" onclick="pickB(this,'其他科技')">其他科技</button>
+      <button class="chip" onclick="pickB(this,'全部持股')">全部持股</button>
+    </div>
+  </div>
+
+  <div class="card" id="panelC" style="display:none;">
+    <h3>掃描範圍</h3>
+    <div class="chips" style="margin-bottom:14px;">
+      <button class="chip" onclick="pickC(this,'科技股')">科技股</button>
+      <button class="chip" onclick="pickC(this,'金融股')">金融股</button>
+      <button class="chip" onclick="pickC(this,'IC設計股')">IC設計股</button>
+      <button class="chip" onclick="pickC(this,'航運股')">航運股</button>
+      <button class="chip" onclick="pickC(this,'傳產電機股')">傳產電機</button>
+      <button class="chip" onclick="pickC(this,'全部持股')">全部持股</button>
+    </div>
+    <div class="divider"></div>
+    <h3 style="margin-top:4px;">掃描目的</h3>
+    <div class="chips">
+      <button class="chip sel-c" id="cG1" onclick="pickGoal(this,'找今天的強勢股')">找強勢股</button>
+      <button class="chip" id="cG2" onclick="pickGoal(this,'找今天適合減碼的弱勢股')">找弱勢股</button>
+      <button class="chip" id="cG3" onclick="pickGoal(this,'今天最值得關注的是哪幾檔')">讓AI幫我選</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="send-bar">
+      <div class="preview-box" id="preview">請先選擇個股或分類</div>
+      <button class="send-btn" id="sendBtn" onclick="doSend()">送出 ↗</button>
+    </div>
+    <div class="fetch-status" id="fetchStatus"></div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+  <div class="loading" id="loading"><span class="spinner"></span>正在抓取數據並分析，請稍候...</div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <div class="result-title" id="resultTitle">分析結果</div>
+      <button class="copy-btn" onclick="copyResult()">複製全文</button>
+    </div>
+    <div class="result-body" id="resultBody"></div>
+  </div>
+</div>
+
+<script>
+const STOCKS = {
+  etf:[{c:'0050',n:'元大台灣50'},{c:'0056',n:'元大高股息'},{c:'006203',n:'元大MSCI台灣'},{c:'006208',n:'富邦台50'},{c:'00690',n:'兆豐藍籌30'},{c:'00713',n:'元大台灣高息低波'},{c:'00735',n:'國泰臺韓科技'},{c:'00878',n:'國泰永續高股息'},{c:'00881',n:'國泰台灣科技龍頭'},{c:'00915',n:'凱基優選高息30'},{c:'00919',n:'群益精選高息'},{c:'00981A',n:'統一台股增長'},{c:'00982A',n:'群益台灣強棒'},{c:'00988A',n:'統一全球創新'},{c:'00991A',n:'復華未來50'},{c:'00992A',n:'群益科技創新'}],
+  elec:[{c:'1432',n:'大魯閣'},{c:'1503',n:'士電'},{c:'1513',n:'中興電'}],
+  tech:[{c:'2059',n:'川湖'},{c:'2301',n:'光寶科'},{c:'2303',n:'聯電'},{c:'2308',n:'台達電'},{c:'2317',n:'鴻海'},{c:'2327',n:'國巨'},{c:'2330',n:'台積電'},{c:'2337',n:'旺宏'},{c:'2338',n:'光罩'},{c:'2345',n:'智邦'},{c:'2360',n:'致茂'},{c:'2368',n:'金像電'},{c:'2382',n:'廣達'},{c:'2383',n:'台光電'},{c:'2401',n:'凌陽'},{c:'2408',n:'南亞科'},{c:'2454',n:'聯發科'}],
+  ship:[{c:'2603',n:'長榮'},{c:'2609',n:'陽明'}],
+  fin:[{c:'2801',n:'彰銀'},{c:'2834',n:'臺企銀'},{c:'2881',n:'富邦金'},{c:'2882',n:'國泰金'},{c:'2884',n:'玉山金'},{c:'2886',n:'兆豐金'},{c:'2887',n:'台新新光金'},{c:'2890',n:'永豐金'},{c:'2891',n:'中信金'},{c:'2892',n:'第一金'}],
+  ic:[{c:'3008',n:'大立光'},{c:'3017',n:'奇鋐'},{c:'3034',n:'聯詠'},{c:'3037',n:'欣興'},{c:'3081',n:'聯亞'},{c:'3189',n:'景碩'},{c:'3231',n:'緯創'},{c:'3363',n:'上詮'},{c:'3443',n:'創意'},{c:'3529',n:'力旺'},{c:'3533',n:'嘉澤'},{c:'3545',n:'敦泰'},{c:'3653',n:'健策'},{c:'3661',n:'世芯-KY'},{c:'3665',n:'貿聯-KY'},{c:'3675',n:'德微'},{c:'3691',n:'碩禾'},{c:'3711',n:'日月光'},{c:'4743',n:'合一'}],
+  other:[{c:'4973',n:'廣穎'},{c:'5274',n:'信驊'},{c:'5289',n:'宜鼎'},{c:'5483',n:'中美晶'},{c:'6415',n:'矽力-KY'},{c:'6669',n:'緯穎'},{c:'6829',n:'千附'},{c:'7769',n:'鴻勁'},{c:'8021',n:'尖點'},{c:'8210',n:'勤誠'},{c:'8299',n:'群聯'}]
+};
+
+// 抓 Yahoo Finance 即時數據（透過 CORS proxy 中繼，解決本機開啟限制）
+async function fetchJson(url) {
+  // 先試直連，失敗改走代理
+  for (const prefix of ['', 'https://corsproxy.io/?']) {
+    try {
+      const fullUrl = prefix ? prefix + encodeURIComponent(url) : url;
+      const res = await fetch(fullUrl, {headers:{'Accept':'application/json'}});
+      if (res.ok) return await res.json();
+    } catch(e) { continue; }
+  }
+  return null;
+}
+
+async function fetchStockData(code) {
+  const suffixes = ['.TW', '.TWO'];
+  for (const sfx of suffixes) {
+    try {
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${code}${sfx}?interval=1d&range=4mo`;
+      const json = await fetchJson(url);
+      if (!json) continue;
+      const r = json?.chart?.result?.[0];
+      if (!r) continue;
+      const q = r.indicators.quote[0];
+      const closes = r.indicators.adjclose?.[0]?.adjclose || q.close;
+      const n = closes.length;
+      const valid = arr => arr.filter(v => v != null && !isNaN(v));
+
+      const ma = (arr, p) => {
+        const v = valid(arr.slice(-p));
+        return v.length ? (v.reduce((a,b)=>a+b,0)/v.length).toFixed(2) : '?';
+      };
+
+      const price = closes[n-1];
+      const prevClose = closes[n-2];
+      const change = prevClose ? ((price-prevClose)/prevClose*100).toFixed(2) : '?';
+      const vol = q.volume[n-1];
+
+      return {
+        name: r.meta.shortName || '',
+        price: price?.toFixed(2),
+        open: q.open[n-1]?.toFixed(2),
+        high: q.high[n-1]?.toFixed(2),
+        low: q.low[n-1]?.toFixed(2),
+        prevClose: prevClose?.toFixed(2),
+        change,
+        volume: vol ? Math.round(vol/1000) : '?',
+        ma5:  ma(closes, 5),
+        ma10: ma(closes, 10),
+        ma20: ma(closes, 20),
+        ma60: ma(closes, 60),
+        pe: r.meta.trailingPE?.toFixed(1) || '?',
+        currency: r.meta.currency
+      };
+    } catch(e) { continue; }
+  }
+  return null;
+}
+
+function buildStockPrompt(code, name, data) {
+  if (!data) {
+    return `請分析台灣股票 ${code} ${name}，我無法取得即時數據，請根據你的知識進行分析，並標示哪些數據需要使用者自行查詢。`;
+  }
+  const sign = parseFloat(data.change) >= 0 ? '+' : '';
+  return `請對以下台灣股票進行完整的七大模組技術分析：
+
+【股票】${code} ${name}
+【即時報價數據（Yahoo Finance）】
+- 目前股價：${data.price}（${sign}${data.change}%，前收 ${data.prevClose}）
+- 今日開盤：${data.open}
+- 今日最高：${data.high}
+- 今日最低：${data.low}
+- 今日成交量：${data.volume} 張
+- 本益比（P/E）：${data.pe}
+【均線（已計算）】
+- MA5：${data.ma5}
+- MA10：${data.ma10}
+- MA20：${data.ma20}
+- MA60：${data.ma60}
+
+以上是即時抓取的數據。請依序執行：
+模組一：整理以上價格數據表，計算回檔幅度、量能比
+模組二：MACD 動能評級（依均線結構推估 DIF 位置與金叉/死叉狀態）
+模組三：均線結構評級（多頭/空頭排列，列出關鍵支撐位）
+模組四：量能訊號解讀
+模組五：基本面＋產業面（月營收YoY趨勢、法人動向、產業面評估——此部分請用你的知識推估，並請使用者補充最新法人數據）
+模組六：綜合評分（滿分10分）
+模組七：買賣策略（勝率優先）——明確給出買/賣/等結論、高勝率進場條件檢核、各情境操作建議、風險提示、最佳買點時機
+
+請用繁體中文，分析要具體可執行。`;
+}
+
+const SYSTEM = `你是台股技術分析專家。使用者已預先抓取即時股價與均線數據提供給你，請直接基於這些數據進行分析，不要說無法取得數據。請用繁體中文，給出明確、可執行的操作建議。`;
+
+let mode='A', curCat='etf', sel=[], bPick='', cRange='', cGoal='找今天的強勢股';
+
+window.onload = () => {
+  const saved = localStorage.getItem('claude_api_key');
+  if(saved) document.getElementById('apiKey').value = saved;
+  renderStocks(); updatePreview();
+};
+
+function saveKey(){
+  const k = document.getElementById('apiKey').value.trim();
+  if(k){ localStorage.setItem('claude_api_key', k); alert('已儲存！'); }
+}
+
+function setMode(m){
+  mode=m; sel=[]; bPick=''; cRange='';
+  ['A','B','C'].forEach(x=>{
+    document.getElementById('m'+x).className='mode-btn'+(m===x?' active-'+m.toLowerCase():'');
+    document.getElementById('panel'+x).style.display=m===x?'':'none';
+  });
+  updatePreview();
+}
+
+function selectCat(el,cat){
+  curCat=cat; sel=[];
+  document.querySelectorAll('#catChips .chip').forEach(c=>c.className='chip');
+  el.className='chip sel-a';
+  renderStocks(); updatePreview();
+}
+
+function renderStocks(){
+  document.getElementById('stockChips').innerHTML = STOCKS[curCat].map(s=>
+    `<button class="chip" onclick="toggleStock(this,'${s.c}','${s.n}')">${s.c} ${s.n}</button>`
+  ).join('');
+}
+
+function toggleStock(el,code,name){
+  const i=sel.findIndex(s=>s.c===code);
+  if(i>=0){sel.splice(i,1);el.className='chip';}
+  else{sel.push({c:code,n:name});el.className='chip sel-a';}
+  updatePreview();
+}
+
+function pickB(el,val){
+  bPick=val;
+  document.querySelectorAll('#panelB .chip').forEach(c=>c.className='chip');
+  el.className='chip sel-b'; updatePreview();
+}
+
+function pickC(el,val){
+  cRange=val;
+  document.querySelectorAll('#panelC .chip:not([id])').forEach(c=>c.className='chip');
+  el.className='chip sel-c'; updatePreview();
+}
+
+function pickGoal(el,val){
+  cGoal=val;
+  ['cG1','cG2','cG3'].forEach(id=>document.getElementById(id).className='chip');
+  el.className='chip sel-c'; updatePreview();
+}
+
+function getLabel(){
+  if(mode==='A' && sel.length>0) return sel.map(s=>`${s.c} ${s.n}`).join('、');
+  if(mode==='B' && bPick) return `我的${bPick}持股`;
+  if(mode==='C' && cRange) return `掃描${cRange}`;
+  return '';
+}
+
+function updatePreview(){
+  const p=getLabel();
+  const pv=document.getElementById('preview');
+  const btn=document.getElementById('sendBtn');
+  if(p){
+    pv.textContent=p; pv.className='preview-box ready';
+    btn.className='send-btn go'+(mode==='B'?'-b':mode==='C'?'-c':'');
+  } else {
+    pv.textContent='請先選擇個股或分類'; pv.className='preview-box';
+    btn.className='send-btn';
+  }
+}
+
+function setStatus(msg, type=''){
+  const el=document.getElementById('fetchStatus');
+  el.textContent=msg; el.className='fetch-status'+(type?' '+type:'');
+}
+
+async function doSend(){
+  const label=getLabel();
+  if(!label) return;
+  const key=(document.getElementById('apiKey').value||'').trim();
+  if(!key){ showError('請先填入 Claude API Key'); return; }
+
+  hideError();
+  document.getElementById('loading').className='loading show';
+  document.getElementById('resultCard').className='result-card';
+  document.getElementById('sendBtn').disabled=true;
+  document.getElementById('fetchStatus').textContent='';
+
+  try {
+    let userMsg = '';
+
+    if(mode==='A'){
+      // 逐一抓取每檔股票數據
+      const prompts = [];
+      for(const s of sel){
+        setStatus(`正在抓取 ${s.c} ${s.n} 數據...`);
+        const data = await fetchStockData(s.c);
+        if(data) setStatus(`✓ ${s.c} 數據取得成功`, 'ok');
+        else setStatus(`${s.c} 數據取得失敗，改用知識庫分析`, 'err');
+        prompts.push(buildStockPrompt(s.c, s.n, data));
+      }
+      userMsg = prompts.join('\n\n---\n\n');
+    } else if(mode==='B'){
+      userMsg = `請列出我的${bPick}持股清單（使用者自訂清單），並簡短說明各類股的整體特性與目前市場環境。`;
+    } else {
+      setStatus(`正在準備掃描分析...`);
+      const catMap = {
+        '科技股': [...STOCKS.tech],
+        '金融股': [...STOCKS.fin],
+        'IC設計股': [...STOCKS.ic],
+        '航運股': [...STOCKS.ship],
+        '傳產電機股': [...STOCKS.elec],
+        '全部持股': Object.values(STOCKS).flat().filter(s=>!STOCKS.etf.includes(s))
+      };
+      const list = catMap[cRange] || [];
+      userMsg = `請針對以下台灣股票進行快速強弱掃描，目標：${cGoal}。
+
+股票清單：
+${list.map(s=>`${s.c} ${s.n}`).join('\n')}
+
+請根據你對這些股票的知識，快速評估每檔的均線結構、MACD方向、法人動向、月營收趨勢，整理成一張排行表（從強到弱），並推薦今日最值得深度分析的 3~5 檔，說明原因。用繁體中文回答。`;
+    }
+
+    setStatus('正在分析中...');
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 4096,
+        system: SYSTEM,
+        messages:[{role:'user', content: userMsg}]
+      })
+    });
+
+    if(!res.ok){
+      const err=await res.json();
+      throw new Error(err.error?.message || `API 錯誤 ${res.status}`);
+    }
+
+    const data=await res.json();
+    const text=data.content[0].text;
+    document.getElementById('loading').className='loading';
+    setStatus('✓ 分析完成', 'ok');
+    document.getElementById('resultTitle').textContent=label;
+    document.getElementById('resultBody').innerHTML=renderMd(text);
+    document.getElementById('resultCard').className='result-card show';
+    document.getElementById('resultCard').scrollIntoView({behavior:'smooth'});
+    window._lastResult=text;
+  } catch(e){
+    document.getElementById('loading').className='loading';
+    setStatus('');
+    showError('錯誤：'+e.message);
+  }
+  document.getElementById('sendBtn').disabled=false;
+}
+
+function renderMd(t){
+  return t
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/^---$/gm,'<hr>')
+    .replace(/^\|(.+)\|$/gm,(m)=>{
+      const cells=m.split('|').slice(1,-1).map(c=>`<td>${c.trim()}</td>`).join('');
+      return `<tr>${cells}</tr>`;
+    })
+    .replace(/(<tr>.*?<\/tr>\n?)+/gs,m=>`<table>${m}</table>`)
+    .replace(/\n/g,'<br>');
+}
+
+function showError(msg){ const e=document.getElementById('errorBox'); e.textContent=msg; e.className='error-box show'; }
+function hideError(){ document.getElementById('errorBox').className='error-box'; }
+function copyResult(){ if(window._lastResult) navigator.clipboard.writeText(window._lastResult).then(()=>alert('已複製！')); }
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
